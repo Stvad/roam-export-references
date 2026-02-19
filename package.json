@@ -1,0 +1,14 @@
+{
+  "name": "roam-export-references",
+  "version": "0.1.0",
+  "description": "Export a page or block with its backlinks to clipboard as markdown",
+  "main": "extension.js",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --outfile=extension.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  }
+}
