@@ -6,11 +6,21 @@ For each backlink, the referencing block and all its children are included, grou
 
 ## Usage
 
+### Commands
+
+The extension registers three entry points:
+
+| Trigger | Command | Behavior |
+|---------|---------|----------|
+| Command palette | **Export with References** | Exports the focused block (if cursor is in a block) or the current page (if no block is focused) |
+| Command palette | **Export Page with References** | Always exports the entire current page, regardless of which block is focused |
+| Block context menu | **Export with References** | Right-click a block bullet → exports that specific block |
+
 ### From the Command Palette
 
 1. Navigate to a page, or focus on a block
 2. Open the command palette (`Cmd/Ctrl + P`)
-3. Search for **Export with References**
+3. Search for **Export with References** or **Export Page with References**
 4. The markdown is copied to your clipboard
 
 ### From the Context Menu

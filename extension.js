@@ -11,8 +11,12 @@ function normalizeChildren(children) {
   })).sort((a, b) => a.order - b.order);
 }
 function isPage(uid) {
-  const result = window.roamAlphaAPI.pull("[:node/title]", [":block/uid", uid]);
-  return result != null && result[":node/title"] != null;
+  const result = window.roamAlphaAPI.pull(
+    "[:node/title :block/string]",
+    [":block/uid", uid]
+  );
+  if (!result) return false;
+  return ":node/title" in result;
 }
 function getPageByUid(uid) {
   const result = window.roamAlphaAPI.pull(
@@ -119,6 +123,7 @@ async function exportWithReferences(uid) {
   if (targetIsPage) {
     const page = getPageByUid(uid);
     if (!page) {
+      console.error("roam-export-references: isPage=true but getPageByUid returned null for", uid);
       showToast("Could not find page data");
       return;
     }
@@ -132,7 +137,8 @@ async function exportWithReferences(uid) {
   } else {
     const block = getBlockByUid(uid);
     if (!block) {
-      showToast("Could not find block data");
+      console.error("roam-export-references: isPage=false but getBlockByUid returned null for", uid);
+      showToast("Could not find block data for UID: " + uid);
       return;
     }
     const backlinks = findBacklinks(uid);
@@ -186,7 +192,8 @@ function showToast(message) {
 }
 
 // src/index.ts
-var COMMAND_LABEL = "Export with References";
+var EXPORT_LABEL = "Export with References";
+var EXPORT_PAGE_LABEL = "Export Page with References";
 function getBlockUidFromContext(block) {
   const uid = block?.["block-uid"];
   if (typeof uid === "string" && uid.trim().length > 0) {
@@ -194,15 +201,19 @@ function getBlockUidFromContext(block) {
   }
   return "";
 }
-function getCurrentPageOrBlockUid() {
+function getFocusedBlockUid() {
   try {
     const focused = window.roamAlphaAPI.ui.getFocusedBlock?.();
     const uid = focused?.["block-uid"];
-    if (uid) return uid;
+    return uid || null;
   } catch {
+    return null;
   }
+}
+async function getCurrentPageUid() {
   try {
-    return window.roamAlphaAPI.ui.mainWindow.getOpenPageOrBlockUid?.() || null;
+    const uid = await window.roamAlphaAPI.ui.mainWindow.getOpenPageOrBlockUid?.();
+    return uid || null;
   } catch {
     return null;
   }
@@ -215,30 +226,45 @@ async function contextMenuCallback(blockContext) {
   }
   await exportWithReferences(uid);
 }
-async function commandPaletteCallback() {
-  const uid = getCurrentPageOrBlockUid();
+async function exportCallback() {
+  const uid = getFocusedBlockUid() || await getCurrentPageUid();
   if (!uid) {
     console.warn("roam-export-references: No page or block in focus");
     return;
   }
   await exportWithReferences(uid);
 }
+async function exportPageCallback() {
+  const uid = await getCurrentPageUid();
+  if (!uid) {
+    console.warn("roam-export-references: No page in focus");
+    return;
+  }
+  await exportWithReferences(uid);
+}
 async function onload() {
   await window.roamAlphaAPI.ui.blockContextMenu.addCommand({
-    label: COMMAND_LABEL,
+    label: EXPORT_LABEL,
     callback: contextMenuCallback
   });
   window.roamAlphaAPI.ui.commandPalette.addCommand({
-    label: COMMAND_LABEL,
-    callback: commandPaletteCallback
+    label: EXPORT_LABEL,
+    callback: exportCallback
+  });
+  window.roamAlphaAPI.ui.commandPalette.addCommand({
+    label: EXPORT_PAGE_LABEL,
+    callback: exportPageCallback
   });
 }
 async function onunload() {
   await window.roamAlphaAPI.ui.blockContextMenu.removeCommand({
-    label: COMMAND_LABEL
+    label: EXPORT_LABEL
   });
   window.roamAlphaAPI.ui.commandPalette.removeCommand({
-    label: COMMAND_LABEL
+    label: EXPORT_LABEL
+  });
+  window.roamAlphaAPI.ui.commandPalette.removeCommand({
+    label: EXPORT_PAGE_LABEL
   });
 }
 var index_default = { onload, onunload };

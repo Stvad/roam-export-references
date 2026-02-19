@@ -15,6 +15,7 @@ export async function exportWithReferences(uid: string): Promise<void> {
   if (targetIsPage) {
     const page = getPageByUid(uid);
     if (!page) {
+      console.error("roam-export-references: isPage=true but getPageByUid returned null for", uid);
       showToast("Could not find page data");
       return;
     }
@@ -30,7 +31,8 @@ export async function exportWithReferences(uid: string): Promise<void> {
   } else {
     const block = getBlockByUid(uid);
     if (!block) {
-      showToast("Could not find block data");
+      console.error("roam-export-references: isPage=false but getBlockByUid returned null for", uid);
+      showToast("Could not find block data for UID: " + uid);
       return;
     }
 

@@ -54,7 +54,7 @@ declare global {
         };
         getFocusedBlock: () => { "block-uid": string } | null;
         mainWindow: {
-          getOpenPageOrBlockUid: () => string | null;
+          getOpenPageOrBlockUid: () => Promise<string | null>;
         };
       };
     };

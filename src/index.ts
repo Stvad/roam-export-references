@@ -1,7 +1,8 @@
 import { exportWithReferences } from "./export";
 import type { BlockContext } from "./types";
 
-const COMMAND_LABEL = "Export with References";
+const EXPORT_LABEL = "Export with References";
+const EXPORT_PAGE_LABEL = "Export Page with References";
 
 function getBlockUidFromContext(block: BlockContext): string {
   const uid = block?.["block-uid"];
@@ -11,24 +12,26 @@ function getBlockUidFromContext(block: BlockContext): string {
   return "";
 }
 
-function getCurrentPageOrBlockUid(): string | null {
-  // Try focused block first
+function getFocusedBlockUid(): string | null {
   try {
     const focused = window.roamAlphaAPI.ui.getFocusedBlock?.();
     const uid = focused?.["block-uid"];
-    if (uid) return uid;
-  } catch {
-    // ignore
-  }
-
-  // Fall back to current page
-  try {
-    return window.roamAlphaAPI.ui.mainWindow.getOpenPageOrBlockUid?.() || null;
+    return uid || null;
   } catch {
     return null;
   }
 }
 
+async function getCurrentPageUid(): Promise<string | null> {
+  try {
+    const uid = await window.roamAlphaAPI.ui.mainWindow.getOpenPageOrBlockUid?.();
+    return uid || null;
+  } catch {
+    return null;
+  }
+}
+
+// Context menu: always exports the specific block that was right-clicked
 async function contextMenuCallback(blockContext: BlockContext): Promise<void> {
   const uid = getBlockUidFromContext(blockContext);
   if (!uid) {
@@ -38,8 +41,10 @@ async function contextMenuCallback(blockContext: BlockContext): Promise<void> {
   await exportWithReferences(uid);
 }
 
-async function commandPaletteCallback(): Promise<void> {
-  const uid = getCurrentPageOrBlockUid();
+// "Export with References" from command palette:
+// If a block is focused, export that block. Otherwise export the current page.
+async function exportCallback(): Promise<void> {
+  const uid = getFocusedBlockUid() || (await getCurrentPageUid());
   if (!uid) {
     console.warn("roam-export-references: No page or block in focus");
     return;
@@ -47,25 +52,45 @@ async function commandPaletteCallback(): Promise<void> {
   await exportWithReferences(uid);
 }
 
+// "Export Page with References" from command palette:
+// Always exports the current page, ignoring which block is focused.
+async function exportPageCallback(): Promise<void> {
+  const uid = await getCurrentPageUid();
+  if (!uid) {
+    console.warn("roam-export-references: No page in focus");
+    return;
+  }
+  await exportWithReferences(uid);
+}
+
 async function onload(): Promise<void> {
   await window.roamAlphaAPI.ui.blockContextMenu.addCommand({
-    label: COMMAND_LABEL,
+    label: EXPORT_LABEL,
     callback: contextMenuCallback,
   });
 
   window.roamAlphaAPI.ui.commandPalette.addCommand({
-    label: COMMAND_LABEL,
-    callback: commandPaletteCallback,
+    label: EXPORT_LABEL,
+    callback: exportCallback,
+  });
+
+  window.roamAlphaAPI.ui.commandPalette.addCommand({
+    label: EXPORT_PAGE_LABEL,
+    callback: exportPageCallback,
   });
 }
 
 async function onunload(): Promise<void> {
   await window.roamAlphaAPI.ui.blockContextMenu.removeCommand({
-    label: COMMAND_LABEL,
+    label: EXPORT_LABEL,
   });
 
   window.roamAlphaAPI.ui.commandPalette.removeCommand({
-    label: COMMAND_LABEL,
+    label: EXPORT_LABEL,
+  });
+
+  window.roamAlphaAPI.ui.commandPalette.removeCommand({
+    label: EXPORT_PAGE_LABEL,
   });
 }
 

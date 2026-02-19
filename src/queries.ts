@@ -16,8 +16,13 @@ function normalizeChildren(children: any[] | undefined): RoamBlock[] {
 }
 
 export function isPage(uid: string): boolean {
-  const result = window.roamAlphaAPI.pull("[:node/title]", [":block/uid", uid]);
-  return result != null && result[":node/title"] != null;
+  const result = window.roamAlphaAPI.pull(
+    "[:node/title :block/string]",
+    [":block/uid", uid]
+  );
+  if (!result) return false;
+  // A page has :node/title; a block has :block/string but no :node/title
+  return ":node/title" in result;
 }
 
 export function getPageByUid(uid: string): RoamPage | null {
